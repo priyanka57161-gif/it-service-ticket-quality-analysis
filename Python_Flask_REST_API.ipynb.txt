@@ -1,0 +1,325 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "0BoYOGCtgezB",
+        "outputId": "3b54d1c9-f6d0-4918-a579-d2f35a0c7e99"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Requirement already satisfied: Flask in /usr/local/lib/python3.13/dist-packages (3.1.3)\n",
+            "Collecting Flask-SQLAlchemy\n",
+            "  Downloading flask_sqlalchemy-3.1.1-py3-none-any.whl.metadata (3.4 kB)\n",
+            "Requirement already satisfied: blinker>=1.9.0 in /usr/local/lib/python3.13/dist-packages (from Flask) (1.9.0)\n",
+            "Requirement already satisfied: click>=8.1.3 in /usr/local/lib/python3.13/dist-packages (from Flask) (8.5.1)\n",
+            "Requirement already satisfied: itsdangerous>=2.2.0 in /usr/local/lib/python3.13/dist-packages (from Flask) (2.2.0)\n",
+            "Requirement already satisfied: jinja2>=3.1.2 in /usr/local/lib/python3.13/dist-packages (from Flask) (3.1.6)\n",
+            "Requirement already satisfied: markupsafe>=2.1.1 in /usr/local/lib/python3.13/dist-packages (from Flask) (3.0.4)\n",
+            "Requirement already satisfied: werkzeug>=3.1.0 in /usr/local/lib/python3.13/dist-packages (from Flask) (3.1.9)\n",
+            "Requirement already satisfied: sqlalchemy>=2.0.16 in /usr/local/lib/python3.13/dist-packages (from Flask-SQLAlchemy) (2.1.9)\n",
+            "Requirement already satisfied: typing-extensions>=4.6.0 in /usr/local/lib/python3.13/dist-packages (from sqlalchemy>=2.0.16->Flask-SQLAlchemy) (4.16.0)\n",
+            "Downloading flask_sqlalchemy-3.1.1-py3-none-any.whl (25 kB)\n",
+            "Installing collected packages: Flask-SQLAlchemy\n",
+            "Successfully installed Flask-SQLAlchemy-3.1.1\n"
+          ]
+        }
+      ],
+      "source": [
+        "!pip install Flask Flask-SQLAlchemy"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from flask import Flask, request, jsonify\n",
+        "from flask_sqlalchemy import SQLAlchemy\n",
+        "\n",
+        "app = Flask(__name__)\n",
+        "\n",
+        "app.config[\"SQLALCHEMY_DATABASE_URI\"] = \"sqlite:///employees.db\"\n",
+        "app.config[\"SQLALCHEMY_TRACK_MODIFICATIONS\"] = False\n",
+        "\n",
+        "db = SQLAlchemy(app)\n",
+        "\n",
+        "class Employee(db.Model):\n",
+        "    id = db.Column(db.Integer, primary_key=True)\n",
+        "    name = db.Column(db.String(100), nullable=False)\n",
+        "    email = db.Column(db.String(120), unique=True, nullable=False)\n",
+        "    department = db.Column(db.String(100), nullable=False)\n",
+        "\n",
+        "@app.route(\"/employees\", methods=[\"POST\"])\n",
+        "def add_employee():\n",
+        "    data = request.get_json()\n",
+        "\n",
+        "    if not data or not all(data.get(field) for field in [\"name\", \"email\", \"department\"]):\n",
+        "        return jsonify({\"error\": \"All fields are required\"}), 400\n",
+        "\n",
+        "    employee = Employee(\n",
+        "        name=data[\"name\"],\n",
+        "        email=data[\"email\"],\n",
+        "        department=data[\"department\"]\n",
+        "    )\n",
+        "\n",
+        "    try:\n",
+        "        db.session.add(employee)\n",
+        "        db.session.commit()\n",
+        "        return jsonify({\"message\": \"Employee added successfully\"}), 201\n",
+        "    except Exception:\n",
+        "        db.session.rollback()\n",
+        "        return jsonify({\"error\": \"Email already exists or invalid data\"}), 400\n",
+        "\n",
+        "@app.route(\"/employees\", methods=[\"GET\"])\n",
+        "def get_employees():\n",
+        "    employees = Employee.query.all()\n",
+        "    return jsonify([\n",
+        "        {\n",
+        "            \"id\": emp.id,\n",
+        "            \"name\": emp.name,\n",
+        "            \"email\": emp.email,\n",
+        "            \"department\": emp.department\n",
+        "        }\n",
+        "        for emp in employees\n",
+        "    ])\n",
+        "\n",
+        "@app.route(\"/employees/<int:employee_id>\", methods=[\"GET\"])\n",
+        "def get_employee(employee_id):\n",
+        "    employee = db.session.get(Employee, employee_id)\n",
+        "\n",
+        "    if not employee:\n",
+        "        return jsonify({\"error\": \"Employee not found\"}), 404\n",
+        "\n",
+        "    return jsonify({\n",
+        "        \"id\": employee.id,\n",
+        "        \"name\": employee.name,\n",
+        "        \"email\": employee.email,\n",
+        "        \"department\": employee.department\n",
+        "    })\n",
+        "\n",
+        "@app.route(\"/employees/<int:employee_id>\", methods=[\"DELETE\"])\n",
+        "def delete_employee(employee_id):\n",
+        "    employee = db.session.get(Employee, employee_id)\n",
+        "\n",
+        "    if not employee:\n",
+        "        return jsonify({\"error\": \"Employee not found\"}), 404\n",
+        "\n",
+        "    db.session.delete(employee)\n",
+        "    db.session.commit()\n",
+        "    return jsonify({\"message\": \"Employee deleted successfully\"})\n",
+        "\n",
+        "with app.app_context():\n",
+        "    db.create_all()\n",
+        "\n",
+        "print(\"Database and Employee API created successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "UKmRD-T6g1-l",
+        "outputId": "c6d022de-edfb-4d73-fe8f-fc77254cf4ea"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Database and Employee API created successfully!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.get(\"/employees\")\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Response:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "qqSHh5XAhJlZ",
+        "outputId": "e92a6da0-c659-4ca1-bff1-c58fdd7c35ac"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 200\n",
+            "Response: []\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.post(\n",
+        "        \"/employees\",\n",
+        "        json={\n",
+        "            \"name\": \"Priyanka\",\n",
+        "            \"email\": \"priyanka@example.com\",\n",
+        "            \"department\": \"Engineering\"\n",
+        "        }\n",
+        "    )\n",
+        "\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Response:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "_N67RoWYhQq-",
+        "outputId": "03c2a7b2-0f2d-47e2-bc19-ebefa0b06e68"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 201\n",
+            "Response: {'message': 'Employee added successfully'}\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.get(\"/employees\")\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Response:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "UguxkoIohXa9",
+        "outputId": "e2fe8c1d-a8a0-4bf6-e272-776aad8a0869"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 200\n",
+            "Response: [{'department': 'Engineering', 'email': 'priyanka@example.com', 'id': 1, 'name': 'Priyanka'}]\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.get(\"/employees/1\")\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Response:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "DeaUxvk-hg7U",
+        "outputId": "f8729535-dd19-4b86-9baa-cc66f76e810c"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 200\n",
+            "Response: {'department': 'Engineering', 'email': 'priyanka@example.com', 'id': 1, 'name': 'Priyanka'}\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.delete(\"/employees/1\")\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Response:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "vW_maYsChoLW",
+        "outputId": "d456dd20-aaea-4d5f-9847-382c9fcb4a7a"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 200\n",
+            "Response: {'message': 'Employee deleted successfully'}\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "with app.test_client() as client:\n",
+        "    response = client.get(\"/employees\")\n",
+        "    print(\"Status Code:\", response.status_code)\n",
+        "    print(\"Remaining Employees:\", response.json)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "EHbYmdFAhvTQ",
+        "outputId": "2ca8d305-17a3-4b5c-cac0-bce9b2a41b04"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Status Code: 200\n",
+            "Remaining Employees: []\n"
+          ]
+        }
+      ]
+    }
+  ]
+}
