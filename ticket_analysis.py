@@ -1,45 +1,45 @@
 import pandas as pd
 
-# Load ticket data
+# Load ticket dataset
 df = pd.read_csv("ticket_data.csv")
 
-# Display ticket details
-print("IT Service Ticket Quality Analysis")
-print("----------------------------------")
+print("FINAL QUALITY AUDIT REPORT")
+print("---------------------------")
 
-print("\nTotal Tickets:", len(df))
+# Total tickets
+print("Total Tickets:", len(df))
 
-# Check missing values
-print("\nMissing Values:")
-print(df.isnull().sum())
+# Missing assignments
+missing_assignments = df["Assigned_To"].isnull().sum()
+print("Missing Assignments:", missing_assignments)
 
-# Check ticket status
-print("\nTicket Status Summary:")
-print(df["Status"].value_counts())
+# Duplicate ticket IDs
+duplicates = df["Ticket_ID"].duplicated().sum()
+print("Duplicate Tickets:", duplicates)
 
-# Check priority
-print("\nPriority Summary:")
-print(df["Priority"].value_counts())
+# Invalid status
+valid_status = ["Open", "Resolved", "Closed"]
+invalid_status = (~df["Status"].isin(valid_status)).sum()
+print("Invalid Status:", invalid_status)
 
-# Identify tickets with missing assignment
-missing_assigned = df[df["Assigned_To"].isnull()]
+# Invalid priority
+valid_priority = ["High", "Medium", "Low"]
+invalid_priority = (~df["Priority"].isin(valid_priority)).sum()
+print("Invalid Priority:", invalid_priority)
 
-print("\nTickets Without Assignment:")
-print(missing_assigned[["Ticket_ID", "Category", "Priority"]])
+# Negative resolution hours
+negative_hours = (df["Resolution_Hours"] < 0).sum()
+print("Negative Resolution Hours:", negative_hours)
 
-# Calculate average resolution time
-resolved = df[df["Status"] == "Resolved"]
-
-if not resolved.empty:
-    print(
-        "\nAverage Resolution Time:",
-        resolved["Resolution_Hours"].mean(),
-        "hours"
-    )
-
-# Save quality report
+# Identify quality issues
 df["Quality_Issue"] = df["Assigned_To"].isnull()
 
 df.to_csv("ticket_quality_report.csv", index=False)
 
-print("\nQuality report generated successfully!")
+print("\nAudit Summary:")
+if missing_assignments > 0:
+    print("Action Required: Assign owners to unassigned tickets.")
+else:
+    print("All tickets have assigned owners.")
+
+print("\nAudit Completed Successfully!")
