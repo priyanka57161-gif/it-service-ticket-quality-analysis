@@ -1,0 +1,8 @@
+Ticket_ID,Category,Priority,Status,Assigned_To,Resolution_Hours,Description
+T001,Incident,High,Resolved,Ravi,4,Network issue
+T002,Service Request,Medium,Open,,0,Software installation
+T003,Incident,High,Resolved,Priya,8,System failure
+T004,Change,Low,Closed,Kiran,3,Application update
+T005,Incident,Medium,Open,Ravi,0,Login issue
+T006,Service Request,High,Resolved,,5,Access request
+T007,Incident,Low,Closed,Priya,2,Email issue
