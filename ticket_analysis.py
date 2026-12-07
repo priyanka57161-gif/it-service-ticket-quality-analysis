@@ -1,65 +1,60 @@
 import pandas as pd
 
-# Load ticket dataset
-df = pd.read_csv("ticket_data.csv")
 
-print("FINAL QUALITY AUDIT REPORT")
-print("---------------------------")
+def audit_tickets(df):
+    df = df.copy()
 
-# Total tickets
-total_tickets = len(df)
-print("Total Tickets:", total_tickets)
+    missing_assignments = df["Assigned_To"].isnull()
+    duplicate_ids = df["Ticket_ID"].duplicated(keep=False)
 
-# Missing assignments
-missing_assignments = df["Assigned_To"].isnull()
-print("Missing Assignments:", missing_assignments.sum())
+    valid_status = ["Open", "Resolved", "Closed"]
+    invalid_status = ~df["Status"].isin(valid_status)
 
-# Duplicate ticket IDs
-duplicate_ids = df["Ticket_ID"].duplicated(keep=False)
-print("Duplicate Tickets:", df["Ticket_ID"].duplicated().sum())
+    valid_priority = ["High", "Medium", "Low"]
+    invalid_priority = ~df["Priority"].isin(valid_priority)
 
-# Invalid status
-valid_status = ["Open", "Resolved", "Closed"]
-invalid_status = ~df["Status"].isin(valid_status)
-print("Invalid Status:", invalid_status.sum())
+    negative_hours = df["Resolution_Hours"] < 0
 
-# Invalid priority
-valid_priority = ["High", "Medium", "Low"]
-invalid_priority = ~df["Priority"].isin(valid_priority)
-print("Invalid Priority:", invalid_priority.sum())
+    df["Quality_Issue"] = (
+        missing_assignments |
+        duplicate_ids |
+        invalid_status |
+        invalid_priority |
+        negative_hours
+    )
 
-# Negative resolution hours
-negative_hours = df["Resolution_Hours"] < 0
-print("Negative Resolution Hours:", negative_hours.sum())
+    df["Issue_Details"] = ""
 
-# Identify all quality issues
-df["Quality_Issue"] = (
-    missing_assignments |
-    duplicate_ids |
-    invalid_status |
-    invalid_priority |
-    negative_hours
-)
+    checks = {
+        "Missing Assignment": missing_assignments,
+        "Duplicate Ticket ID": duplicate_ids,
+        "Invalid Status": invalid_status,
+        "Invalid Priority": invalid_priority,
+        "Negative Resolution Hours": negative_hours
+    }
 
-# Add issue details
-df["Issue_Details"] = ""
+    for issue, condition in checks.items():
+        df.loc[condition, "Issue_Details"] += issue + "; "
 
-df.loc[missing_assignments, "Issue_Details"] += "Missing Assignment; "
-df.loc[duplicate_ids, "Issue_Details"] += "Duplicate Ticket ID; "
-df.loc[invalid_status, "Issue_Details"] += "Invalid Status; "
-df.loc[invalid_priority, "Issue_Details"] += "Invalid Priority; "
-df.loc[negative_hours, "Issue_Details"] += "Negative Resolution Hours; "
+    return df
 
-# Generate quality report
-df.to_csv("ticket_quality_report.csv", index=False)
 
-# Audit summary
-print("\nAudit Summary:")
+def main():
+    df = pd.read_csv("ticket_data.csv")
 
-if df["Quality_Issue"].any():
-    print("Action Required: Quality issues found.")
-    print("Tickets Requiring Attention:", df["Quality_Issue"].sum())
-else:
-    print("All tickets passed the quality audit.")
+    report = audit_tickets(df)
 
-print("\nAudit Completed Successfully!")
+    print("FINAL QUALITY AUDIT REPORT")
+    print("---------------------------")
+    print("Total Tickets:", len(report))
+    print("Missing Assignments:", report["Assigned_To"].isnull().sum())
+    print("Duplicate Tickets:", report["Ticket_ID"].duplicated().sum())
+    print("Tickets Requiring Attention:", report["Quality_Issue"].sum())
+
+    report.to_csv("ticket_quality_report.csv", index=False)
+
+    print("\nAudit Completed Successfully!")
+
+
+if __name__ == "__main__":
+    main()
