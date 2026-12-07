@@ -2,13 +2,14 @@
 
 ## Project Overview
 
-This project analyses IT service ticket data using Python and Pandas to identify data quality issues and generate an audit report.
+This project analyzes IT service ticket data using Python and Pandas to identify data quality issues, validate ticket information, and generate an automated quality audit report.
 
 ## Technologies Used
 
 - Python
 - Pandas
 - CSV
+- Unit Testing (Unittest)
 
 ## Key Features
 
@@ -17,8 +18,44 @@ This project analyses IT service ticket data using Python and Pandas to identify
 - Duplicate ticket ID validation
 - Invalid status identification
 - Invalid priority identification
-- Negative resolution time detection
-- Automated quality report generation
+- Negative resolution hours detection
+- Detailed quality issue identification
+- Automated CSV audit report generation
+- Unit testing for data validation
+
+## Project Structure
+
+it-service-ticket-quality-analysis/
+│
+├── ticket_analysis.py
+├── test_ticket_analysis.py
+├── ticket_data.csv
+├── ticket_quality_report.csv
+├── requirements.txt
+└── README.md
+
+## Installation
+
+1. Install Python.
+2. Install the required dependency:
+
+pip install -r requirements.txt
+
+## How to Run the Project
+
+Run the following command:
+
+python ticket_analysis.py
+
+The program analyzes the ticket dataset and generates "ticket_quality_report.csv".
+
+How to Run Unit Tests
+
+Execute:
+
+python -m unittest test_ticket_analysis.py
+
+The unit tests validate missing assignments, invalid ticket status, and valid ticket records.
 
 ## Sample Audit Results
 
@@ -31,19 +68,16 @@ This project analyses IT service ticket data using Python and Pandas to identify
 
 ## Audit Finding
 
-Two tickets have missing assignments. These tickets require owners to be assigned.
-
-## How to Run
-
-1. Install Python.
-2. Install Pandas using "pip install pandas".
-3. Keep "ticket_data.csv" and "ticket_analysis.py" in the same folder.
-4. Run "python ticket_analysis.py".
+The sample dataset contains two tickets with missing assignments. These records are flagged for corrective action.
 
 ## Output
 
-The project generates "ticket_quality_report.csv" containing the ticket data and quality issue flag.
+The generated "ticket_quality_report.csv" includes:
+
+- Original ticket information
+- Quality issue status
+- Detailed descriptions of detected issues
 
 ## Note
 
-This project uses sample data for demonstration and learning purposes.
+This project uses sample IT service ticket data for demonstration and learning purposes.
